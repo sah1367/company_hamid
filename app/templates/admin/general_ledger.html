@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}دفتر کل{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:20px; background:#fff; }
+    .gl-filter { margin-bottom:16px; }
+    .gl-filter select { font-size:12.5px; padding:6px 10px; border:1px solid #cfd8dc; border-radius:4px; min-width:280px; }
+    .gl-filter button { font-size:12.5px; padding:6px 16px; border:none; border-radius:16px; background:#1e88e5; color:#fff; cursor:pointer; }
+    table.gl-table { width:100%; border-collapse:collapse; font-size:12px; }
+    table.gl-table th, table.gl-table td { border:1px solid #eee; padding:6px 8px; text-align:center; }
+    table.gl-table th { background:#f5f7fa; }
+    .desc-cell { text-align:right !important; }
+    .debit-col { color:#1565c0; }
+    .credit-col { color:#c62828; }
+    .empty { text-align:center; color:#999; padding:20px; font-size:12px; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>دفتر کل (General Ledger)</span></div>
+    <div class="panel-body">
+        <form method="get" class="gl-filter">
+            <select name="account_id" onchange="this.form.submit()">
+                <option value="">— همه حساب‌ها (بر اساس تاریخ سند) —</option>
+                {% for a in accounts %}
+                <option value="{{ a.id }}" {{ 'selected' if selected_account and selected_account.id == a.id }}>{{ a.code }} - {{ a.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">فیلتر</button>
+        </form>
+
+        {% if not rows %}
+        <div class="empty">هیچ سندی یافت نشد.</div>
+        {% else %}
+        <table class="gl-table">
+            <thead>
+                <tr>
+                    <th>تاریخ</th>
+                    {% if not selected_account %}<th>حساب</th>{% endif %}
+                    <th class="desc-cell">شرح سند</th>
+                    <th>بدهکار</th>
+                    <th>بستانکار</th>
+                    {% if selected_account %}<th>مانده تجمعی</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.entry.j_year }}/{{ '%02d'|format(r.entry.j_month or 0) }}/{{ '%02d'|format(r.entry.j_day or 0) }}</td>
+                    {% if not selected_account %}<td>{{ r.line.account.code }} - {{ r.line.account.name }}</td>{% endif %}
+                    <td class="desc-cell">{{ r.entry.description }}</td>
+                    <td class="debit-col">{{ '%.2f'|format(r.line.amount_usd) if r.line.is_debit else '' }}</td>
+                    <td class="credit-col">{{ '%.2f'|format(r.line.amount_usd) if not r.line.is_debit else '' }}</td>
+                    {% if selected_account %}<td>{{ '%.2f'|format(r.running) }}</td>{% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

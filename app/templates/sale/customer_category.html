@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}ثبت کتگوری{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:30px 20px; background:#fff; }
+    .form-row { display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom:18px; }
+    .form-row label { font-size:13px; color:#333; white-space:nowrap; }
+    .form-row input { width:280px; padding:7px 10px; border:1px solid #ccc; border-radius:4px; font-size:13px; }
+    .btn-row { display:flex; justify-content:center; gap:8px; }
+    .btn-save { background:#1e88e5; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; }
+    .btn-cancel { background:#e53935; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+    table.cat-table { width:100%; border-collapse:collapse; }
+    table.cat-table th { background:#1e88e5; color:#fff; font-size:12px; padding:8px 12px; text-align:right; }
+    table.cat-table td { padding:8px 12px; font-size:12px; border-bottom:1px solid #eee; }
+    .act-link { color:#555; text-decoration:none; margin-left:10px; font-size:12px; }
+    .act-link:hover { color:#1e88e5; }
+</style>
+
+<div class="panel">
+    <div class="panel-head">ثبت کتگوری</div>
+    <div class="panel-body">
+        <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if edit_cc %}
+            <input type="hidden" name="cc_id" value="{{ edit_cc.id }}">
+            {% endif %}
+            <div class="form-row">
+                <input type="text" name="name" required value="{{ edit_cc.name if edit_cc else '' }}">
+                <label>کتگوری</label>
+            </div>
+            <div class="btn-row">
+                <a href="{{ url_for('main.customer_category') }}" class="btn-cancel">انصراف</a>
+                <button type="submit" class="btn-save">ذخیره</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">اطلاعات ثبت شده</div>
+    <table class="cat-table">
+        <thead>
+            <tr>
+                <th style="width:60px">شماره</th>
+                <th>کتگوری</th>
+                <th style="width:140px">عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in categories %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ c.name }}</td>
+                <td>
+                    <a href="{{ url_for('main.customer_category', edit=c.id) }}" class="act-link">✏ ویرایش</a>
+                    <a href="{{ url_for('main.customer_category_delete', id=c.id) }}" class="act-link"
+                       onclick="return confirm('حذف شود؟')">🗑 پاک</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" style="text-align:center; padding:20px; color:#999;">هیچ کتگوری ثبت نشده</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}برد و رسید نقدی بین مشتریان{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; display:flex; justify-content:space-between; align-items:center; }
+    .panel-body { padding:25px 20px; background:#fff; }
+    .field-row { display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom:14px; }
+    .field-row label { font-size:13px; color:#333; white-space:nowrap; width:160px; }
+    .field-row input, .field-row select, .field-row textarea { width:280px; padding:7px 10px; border:1px solid #ccc; border-radius:4px; font-size:13px; font-family:Tahoma; }
+    .field-row input[readonly] { background:#f5f5f5; color:#555; }
+    .date-group { display:flex; gap:6px; width:280px; }
+    .date-group select { flex:1; }
+    .btn-row { display:flex; justify-content:center; gap:8px; margin-top:6px; }
+    .btn-save { background:#1e88e5; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; }
+    .btn-cancel { background:#e53935; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+    table.cat-table { width:100%; border-collapse:collapse; }
+    table.cat-table th { background:#1e88e5; color:#fff; font-size:12px; padding:8px 10px; text-align:right; white-space:nowrap; }
+    table.cat-table td { padding:8px 10px; font-size:12px; border-bottom:1px solid #eee; white-space:nowrap; }
+    .act-link { color:#555; text-decoration:none; font-size:12px; }
+    .act-link:hover { color:#1e88e5; }
+    .footer-note { padding:8px 14px; font-size:12px; color:#555; background:#f7f7f7; }
+    .badge-payment { color:#e53935; font-weight:bold; }
+    .badge-receipt { color:#2e7d32; font-weight:bold; }
+    .balance-box { width:280px; min-height:36px; padding:6px 10px; border:1px solid #ccc; border-radius:4px; background:#f5f5f5; font-size:12px; }
+    .balance-line { display:flex; justify-content:space-between; padding:2px 0; }
+    .balance-pos { color:#2e7d32; font-weight:bold; }
+    .balance-neg { color:#e53935; font-weight:bold; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>برد و رسید نقدی بین مشتریان</span></div>
+    <div class="panel-body">
+        <form method="post" id="trForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if edit_tr %}
+            <input type="hidden" name="tr_id" value="{{ edit_tr.id }}">
+            {% endif %}
+
+            <div class="field-row">
+                <div class="date-group">
+                    <select name="j_year">
+                        {% for y in range(today.year-3, today.year+2) %}
+                        <option value="{{ y }}" {% if (edit_tr and edit_tr.j_year == y) or (not edit_tr and today.year == y) %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="j_month">
+                        {% for m in range(1,13) %}
+                        <option value="{{ m }}" {% if (edit_tr and edit_tr.j_month == m) or (not edit_tr and today.month == m) %}selected{% endif %}>{{ '%02d'|format(m) }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="j_day">
+                        {% for d in range(1,32) %}
+                        <option value="{{ d }}" {% if (edit_tr and edit_tr.j_day == d) or (not edit_tr and today.day == d) %}selected{% endif %}>{{ '%02d'|format(d) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label>تاریخ</label>
+            </div>
+
+            <div class="field-row">
+                <select name="from_customer_id" id="fromCustomer" onchange="onFromCustomerChange()" required>
+                    <option value="">-- انتخاب کنید --</option>
+                    {% for c in customer_list %}
+                    <option value="{{ c.id }}" {% if edit_tr and edit_tr.from_customer_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <label>انتقال از حساب مشتری</label>
+            </div>
+
+            <div class="field-row">
+                <select name="currency_id">
+                    <option value="">-- انتخاب کنید --</option>
+                    {% for c in active_currencies %}
+                    <option value="{{ c.id }}" {% if edit_tr and edit_tr.currency_id == c.id %}selected{% endif %}>{{ c.code }} — {{ c.country_name }}</option>
+                    {% endfor %}
+                </select>
+                <label>نوعیت پول</label>
+            </div>
+
+            <div class="field-row">
+                <select name="transaction_type">
+                    <option value="">-- انتخاب کنید --</option>
+                    <option value="payment" {% if edit_tr and edit_tr.transaction_type == 'payment' %}selected{% endif %}>بردگی</option>
+                    <option value="receipt" {% if edit_tr and edit_tr.transaction_type == 'receipt' %}selected{% endif %}>رسیدگی</option>
+                </select>
+                <label>نوعیت حساب</label>
+            </div>
+
+            <div class="field-row">
+                <div class="balance-box" id="currentBalanceBox">مانده مشتری مبدا پس از انتخاب نمایش داده می‌شود</div>
+                <label>حساب جاری</label>
+            </div>
+
+            <div class="field-row">
+                <input type="number" step="0.01" name="amount" required value="{{ edit_tr.amount if edit_tr else '' }}">
+                <label>مقدار</label>
+            </div>
+
+            <div class="field-row">
+                <select name="to_customer_id" required>
+                    <option value="">-- انتخاب کنید --</option>
+                    {% for c in customer_list %}
+                    <option value="{{ c.id }}" {% if edit_tr and edit_tr.to_customer_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <label>انتقال به حساب مشتری</label>
+            </div>
+
+            <div class="field-row">
+                <textarea name="notes" rows="3">{{ edit_tr.notes if edit_tr else '' }}</textarea>
+                <label>توضیحات</label>
+            </div>
+
+            <div class="btn-row">
+                <a href="{{ url_for('main.customer_transfer') }}" class="btn-cancel">انصراف</a>
+                <button type="submit" class="btn-save">ذخیره</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>اطلاعات ثبت شده</span>
+        <input type="text" id="liveSearch" placeholder="جستجو تاریخ یا نام"
+               style="padding:5px 10px; border:none; border-radius:4px; font-size:12px;">
+    </div>
+    <div style="overflow-x:auto;">
+    <table class="cat-table">
+        <thead>
+            <tr>
+                <th>شماره</th>
+                <th>تاریخ</th>
+                <th>انتقال از حساب</th>
+                <th>نوعیت پول</th>
+                <th>نوعیت انتقال</th>
+                <th>مقدار</th>
+                <th>انتقال به حساب</th>
+                <th>توضیحات</th>
+                <th style="width:90px">عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="trTableBody">
+            {% for r in records %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td class="tr-date">{{ r.j_year }}-{{ '%02d'|format(r.j_month) }}-{{ '%02d'|format(r.j_day) }}</td>
+                <td class="tr-name">{{ r.from_customer.name if r.from_customer else '-' }}</td>
+                <td>{{ r.currency.code if r.currency else '-' }}</td>
+                <td>
+                    {% if r.transaction_type == 'payment' %}
+                    <span class="badge-payment">بردگی</span>
+                    {% else %}
+                    <span class="badge-receipt">رسیدگی</span>
+                    {% endif %}
+                </td>
+                <td>{{ '{:,.0f}'.format(r.amount) }}</td>
+                <td>{{ r.to_customer.name if r.to_customer else '-' }}</td>
+                <td>{{ r.notes or '-' }}</td>
+                <td>
+                    <a href="{{ url_for('main.customer_transfer', edit=r.id) }}" class="act-link">✏ ویرایش</a>
+                    <a href="{{ url_for('main.customer_transfer_delete', id=r.id) }}" class="act-link"
+                       onclick="return confirm('حذف شود؟')">🗑</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center; padding:20px; color:#999;">هیچ رکوردی ثبت نشده</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="footer-note">تعداد اطلاعات ذخیره شده: {{ records|length }}</div>
+</div>
+
+<script>
+function onFromCustomerChange() {
+    var customerId = document.getElementById('fromCustomer').value;
+    var balanceBox = document.getElementById('currentBalanceBox');
+    balanceBox.innerHTML = '';
+    if (!customerId) return;
+
+    balanceBox.textContent = 'در حال محاسبه...';
+    fetch('{{ url_for("main.customer_transfer_balance") }}?customer_id=' + customerId)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (!data.balances || data.balances.length === 0) {
+                balanceBox.textContent = 'مانده‌ای ثبت نشده (صفر)';
+                return;
+            }
+            var html = '';
+            data.balances.forEach(function(b) {
+                var cls = b.amount >= 0 ? 'balance-pos' : 'balance-neg';
+                html += '<div class="balance-line"><span>' + b.code + '</span><span class="' + cls + '">' +
+                        b.amount.toLocaleString('en-US', {maximumFractionDigits: 2}) + '</span></div>';
+            });
+            balanceBox.innerHTML = html;
+            }
+        });
+}
+
+document.getElementById('liveSearch').addEventListener('input', function() {
+    var term = this.value.trim().toLowerCase();
+    var rows = document.querySelectorAll('#trTableBody tr');
+    rows.forEach(function(row) {
+        var nameCell = row.querySelector('.tr-name');
+        var dateCell = row.querySelector('.tr-date');
+        var text = ((nameCell ? nameCell.textContent : '') + ' ' + (dateCell ? dateCell.textContent : '')).toLowerCase();
+        row.style.display = text.includes(term) ? '' : 'none';
+    });
+});
+
+{% if edit_tr %}
+window.addEventListener('DOMContentLoaded', function() {
+    onFromCustomerChange();
+});
+{% endif %}
+</script>
+{% endblock %}

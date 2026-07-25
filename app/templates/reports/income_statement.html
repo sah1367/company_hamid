@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}صورت سود و زیان{% endblock %}
+{% block content %}
+<style>
+    .bs-wrap { background:#f4f6f5; padding:30px 15px; }
+    .bs-card { max-width:760px; margin:0 auto; background:#fff; border-radius:10px;
+               box-shadow:0 2px 10px rgba(0,0,0,0.06); padding:30px 30px 15px; }
+
+    .bs-top { display:flex; justify-content:flex-end; margin-bottom:10px; }
+    .bs-top a { color:#1565c0; text-decoration:none; font-size:13px; }
+    .bs-top a:hover { text-decoration:underline; }
+
+    .bs-header { text-align:center; margin-bottom:18px; }
+    .bs-header h1 { font-size:19px; color:#1b5e20; font-weight:bold; margin:0 0 6px; }
+    .bs-header .subtitle { font-size:13px; color:#888; margin:0; }
+    .bs-divider { width:70px; height:3px; background:#2e7d32; margin:14px auto 0; border-radius:2px; }
+
+    .bs-col { border:1px solid #e6ecea; border-radius:8px; padding:18px 20px; margin-top:22px; }
+    .bs-col h2 { font-size:14px; color:#1b5e20; font-weight:bold; margin:0 0 14px; }
+
+    .bs-row { display:flex; justify-content:space-between; align-items:center;
+              padding:11px 0; border-bottom:1px solid #eef2f0; font-size:14px; }
+    .bs-row:last-child { border-bottom:none; }
+    .bs-row .label { color:#444; }
+    .bs-row .value { color:#1565c0; font-weight:600; direction:ltr; }
+    .bs-row .value.neg { color:#c62828; }
+    .bs-row.sub .label { padding-right:16px; color:#777; font-size:13px; }
+    .bs-row.sub .value { color:#666; font-weight:500; }
+
+    .bs-row.total { background:#eaf6ec; margin:6px -20px 0; padding:12px 20px; border-radius:4px;
+                    border-top:2px solid #2e7d32; border-bottom:none; }
+    .bs-row.total .label, .bs-row.total .value { font-weight:bold; color:#1b5e20; }
+
+    .bs-row.total.expense { background:#fdecea; border-top-color:#c62828; }
+    .bs-row.total.expense .label, .bs-row.total.expense .value { color:#b71c1c; }
+
+    .bs-row.net { background:#eaf6ec; margin:16px -20px 0; padding:16px 20px; border-radius:4px; }
+    .bs-row.net.loss { background:#fdecea; }
+    .bs-row.net .label, .bs-row.net .value { font-weight:bold; font-size:16px; color:#1b5e20; }
+    .bs-row.net.loss .label, .bs-row.net.loss .value { color:#b71c1c; }
+
+    .bs-footer { display:flex; justify-content:space-between; font-size:12px; color:#999;
+                 border-top:1px solid #eee; margin-top:22px; padding-top:14px; }
+</style>
+
+<div class="bs-wrap">
+    <div class="bs-card">
+        <div class="bs-top"><a href="{{ back_url }}">◀ بازگشت به گزارش‌ها</a></div>
+
+        <div class="bs-header">
+            <h1>{{ company.name if company and company.name else 'کارخانه تولید صنایع غذایی و نوشیدنی غیر الکلی تک' }}</h1>
+            <p class="subtitle">صورت سود و زیان (Income Statement) — تمام تاریخچه</p>
+            <div class="bs-divider"></div>
+        </div>
+
+        <div class="bs-col">
+            <h2>عواید</h2>
+
+            <div class="bs-row">
+                <span class="label">سود ناخالص فروش (فروشات − بهای تمام‌شده)</span>
+                <span class="value {{ 'neg' if data.gross_profit < 0 else '' }}">
+                    $ {{ '{:,.2f}'.format(data.gross_profit|abs) }}{{ '-' if data.gross_profit < 0 else '' }}
+                </span>
+            </div>
+
+            <div class="bs-row">
+                <span class="label">سایر عواید متفرقه</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.other_revenue_total) }}</span>
+            </div>
+
+            {% if data.disposal_gain %}
+            <div class="bs-row">
+                <span class="label">سود فروش دارایی ثابت</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.disposal_gain) }}</span>
+            </div>
+            {% endif %}
+
+            <div class="bs-row total">
+                <span class="label">جمع عواید</span>
+                <span class="value {{ 'neg' if data.total_revenue < 0 else '' }}">
+                    $ {{ '{:,.2f}'.format(data.total_revenue|abs) }}{{ '-' if data.total_revenue < 0 else '' }}
+                </span>
+            </div>
+        </div>
+
+        <div class="bs-col">
+            <h2>هزینه‌های عملیاتی</h2>
+
+            {% for row in data.expense_rows %}
+            <div class="bs-row sub">
+                <span class="label">{{ row.name }}</span>
+                <span class="value">$ {{ '{:,.2f}'.format(row.total_usd) }}</span>
+            </div>
+            {% endfor %}
+            <div class="bs-row">
+                <span class="label">جمع مصارف عمومی</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.operating_expense_total) }}</span>
+            </div>
+
+            <div class="bs-row">
+                <span class="label">هزینه معاش</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.salary_total) }}</span>
+            </div>
+
+            <div class="bs-row">
+                <span class="label">هزینه استهلاک</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.depreciation_total) }}</span>
+            </div>
+
+            {% if data.disposal_loss %}
+            <div class="bs-row">
+                <span class="label">زیان فروش دارایی ثابت</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.disposal_loss) }}</span>
+            </div>
+            {% endif %}
+
+            <div class="bs-row total expense">
+                <span class="label">جمع هزینه‌ها</span>
+                <span class="value">$ {{ '{:,.2f}'.format(data.total_expenses) }}</span>
+            </div>
+        </div>
+
+        <div class="bs-row net {{ 'loss' if data.net_profit < 0 else '' }}">
+            <span class="label">{{ 'زیان خالص' if data.net_profit < 0 else 'سود خالص' }}</span>
+            <span class="value">
+                $ {{ '{:,.2f}'.format(data.net_profit|abs) }}{{ '-' if data.net_profit < 0 else '' }}
+            </span>
+        </div>
+
+        <div class="bs-footer">
+            <span>واحد مالی</span>
+            <span>تاریخ گزارش: {{ '%04d-%02d-%02d'|format(today.year, today.month, today.day) }}</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

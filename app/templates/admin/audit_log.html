@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}ردگیری تغییرات{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:20px; background:#fff; }
+    .al-filter { margin-bottom:16px; }
+    .al-filter select { font-size:12.5px; padding:6px 10px; border:1px solid #cfd8dc; border-radius:4px; min-width:220px; }
+    .al-filter button { font-size:12.5px; padding:6px 16px; border:none; border-radius:16px; background:#1e88e5; color:#fff; cursor:pointer; }
+    table.al-table { width:100%; border-collapse:collapse; font-size:12px; }
+    table.al-table th, table.al-table td { border:1px solid #eee; padding:6px 8px; text-align:center; vertical-align:top; }
+    table.al-table th { background:#f5f7fa; }
+    .action-delete { color:#c62828; font-weight:bold; }
+    .action-update { color:#e65100; font-weight:bold; }
+    .snapshot-cell { text-align:right !important; max-width:420px; font-size:11px; direction:ltr; text-align:left !important; word-break:break-all; }
+    .pager { margin-top:14px; font-size:12px; text-align:center; }
+    .pager a { margin:0 4px; color:#1e88e5; text-decoration:none; }
+    .empty { text-align:center; color:#999; padding:20px; font-size:12px; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>ردگیری تغییرات (Audit Log)</span></div>
+    <div class="panel-body">
+        <p style="font-size:11.5px; color:#888; margin-bottom:14px;">
+            این فهرست به‌صورت خودکار برای هر ویرایش یا حذفی در کل برنامه ساخته می‌شود — حتی اگر رکورد اصلی الان
+            پاک شده باشد، عکس کامل آن «درست قبل از تغییر» اینجا باقی می‌ماند.
+        </p>
+        <form method="get" class="al-filter">
+            <select name="table" onchange="this.form.submit()">
+                <option value="">— همه جدول‌ها —</option>
+                {% for t in tables %}
+                <option value="{{ t }}" {{ 'selected' if table_filter == t }}>{{ t }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">فیلتر</button>
+        </form>
+
+        {% if not logs %}
+        <div class="empty">هیچ رکوردی یافت نشد.</div>
+        {% else %}
+        <table class="al-table">
+            <thead>
+                <tr><th>زمان</th><th>جدول</th><th>شناسه</th><th>عملیات</th><th>کاربر</th><th class="snapshot-cell">عکس رکورد (قبل از تغییر)</th></tr>
+            </thead>
+            <tbody>
+                {% for row in logs %}
+                <tr>
+                    <td>{{ row.log.created_at.strftime('%Y-%m-%d %H:%M') if row.log.created_at else '' }}</td>
+                    <td>{{ row.log.table_name }}</td>
+                    <td>{{ row.log.record_id }}</td>
+                    <td class="action-{{ row.log.action }}">{{ 'حذف' if row.log.action == 'delete' else 'ویرایش' }}</td>
+                    <td>{{ row.log.username or '' }}</td>
+                    <td class="snapshot-cell">{{ row.snapshot }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="pager">
+            {% if page > 1 %}<a href="?table={{ table_filter }}&page={{ page - 1 }}">« قبلی</a>{% endif %}
+            صفحه {{ page }} از {{ ((total - 1) // per_page) + 1 }}
+            {% if page * per_page < total %}<a href="?table={{ table_filter }}&page={{ page + 1 }}">بعدی »</a>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

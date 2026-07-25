@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}قفل دوره مالی{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:26px 20px; background:#fff; }
+    .pl-frame { max-width:640px; margin:0 auto; }
+    .pl-box { border:1px solid #cfd8dc; border-radius:4px; padding:20px; margin-bottom:20px; }
+    .pl-box h3 { font-size:14px; margin-bottom:10px; color:#1e88e5; }
+    .pl-box p { font-size:12px; color:#666; margin-bottom:14px; line-height:1.8; }
+    .pl-status-locked { background:#fff3e0; border:1px solid #ffb74d; color:#e65100; padding:10px 14px; border-radius:4px; font-size:12.5px; margin-bottom:16px; }
+    .pl-status-open { background:#e8f5e9; border:1px solid #43a047; color:#2e7d32; padding:10px 14px; border-radius:4px; font-size:12.5px; margin-bottom:16px; }
+    .jdate-row { display:flex; gap:8px; margin-bottom:12px; }
+    .jdate-row input { width:70px; padding:8px; border:1px solid #cfd8dc; border-radius:4px; font-size:13px; text-align:center; }
+    .pl-box input[type=text] { width:100%; padding:8px; border:1px solid #cfd8dc; border-radius:4px; font-size:13px; margin-bottom:12px; }
+    .btn-blue { background:#1e88e5; color:#fff; border:none; padding:8px 20px; border-radius:20px; cursor:pointer; font-size:13px; }
+    .btn-red { background:#e53935; color:#fff; border:none; padding:6px 16px; border-radius:16px; cursor:pointer; font-size:12px; text-decoration:none; }
+    table.pl-table { width:100%; border-collapse:collapse; font-size:12px; }
+    table.pl-table th, table.pl-table td { border:1px solid #eee; padding:6px 8px; text-align:center; }
+    table.pl-table th { background:#f5f7fa; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>قفل دورهٔ مالی</span></div>
+    <div class="panel-body">
+        <div class="pl-frame">
+
+            {% if active and active.locked_through.year > 1901 %}
+            <div class="pl-status-locked">🔒 دورهٔ مالی تا تاریخ <b>{{ active.locked_through }}</b> قفل است — هیچ رکوردی با تاریخ کمتر یا مساوی این تاریخ قابل ویرایش/حذف نیست.</div>
+            {% else %}
+            <div class="pl-status-open">🔓 در حال حاضر هیچ دورهٔ مالی قفل نیست.</div>
+            {% endif %}
+
+            <div class="pl-box">
+                <h3>قفل کردن دوره تا یک تاریخ مشخص</h3>
+                <p>بعد از ثبت، هر تلاش برای ویرایش یا حذف رکوردی (فاکتور، تراکنش نقدی، مصرف و غیره) که تاریخش تا این روز یا قبل‌تر باشد، رد می‌شود.</p>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="jdate-row">
+                        <input type="number" name="j_year" placeholder="سال" required>
+                        <input type="number" name="j_month" placeholder="ماه" min="1" max="12" required>
+                        <input type="number" name="j_day" placeholder="روز" min="1" max="31" required>
+                    </div>
+                    <input type="text" name="note" placeholder="یادداشت (اختیاری) — مثلاً «بستن حساب‌های برج ثور»">
+                    <button type="submit" class="btn-blue">قفل کردن تا این تاریخ</button>
+                </form>
+            </div>
+
+            <div class="pl-box">
+                <h3>باز کردن قفل</h3>
+                <p>اگر لازم شد رکورد قدیمی‌تری اصلاح شود، می‌توانید قفل را کاملاً باز کنید (سپس دوباره در تاریخ جدید قفل کنید).</p>
+                <a class="btn-red" href="{{ url_for('main.period_lock_open') }}" onclick="return confirm('قفل دورهٔ مالی کاملاً باز می‌شود. مطمئن هستید؟');">باز کردن کامل قفل</a>
+            </div>
+
+            <h3 style="font-size:13px; margin-bottom:10px;">تاریخچهٔ قفل‌ها</h3>
+            <table class="pl-table">
+                <thead><tr><th>تاریخ قفل تا</th><th>توسط</th><th>زمان ثبت</th><th>یادداشت</th></tr></thead>
+                <tbody>
+                    {% for h in history %}
+                    <tr>
+                        <td>{{ h.locked_through if h.locked_through.year > 1901 else '— باز —' }}</td>
+                        <td>{{ h.locked_by or '' }}</td>
+                        <td>{{ h.locked_at.strftime('%Y-%m-%d %H:%M') if h.locked_at else '' }}</td>
+                        <td>{{ h.note or '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

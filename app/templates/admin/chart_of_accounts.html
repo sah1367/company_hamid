@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}کدینگ حساب‌ها{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:20px; background:#fff; }
+    table.coa-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    table.coa-table th, table.coa-table td { border:1px solid #eee; padding:7px 10px; text-align:center; }
+    table.coa-table th { background:#f5f7fa; }
+    .name-cell { text-align:right !important; }
+    .type-asset { color:#1565c0; }
+    .type-liability { color:#c62828; }
+    .type-equity { color:#6a1b9a; }
+    .type-revenue { color:#2e7d32; }
+    .type-expense { color:#e65100; }
+    .indent-1 { padding-right: 22px !important; }
+    .muted { color:#999; font-size:11px; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>کدینگ حساب‌ها (Chart of Accounts)</span></div>
+    <div class="panel-body">
+        <p class="muted">مانده هر حساب به دالر (USD) و بر اساس تمام سندهای ثبت‌شده تا اکنون نمایش داده می‌شود.</p>
+        <table class="coa-table">
+            <thead>
+                <tr><th>کد</th><th class="name-cell">نام حساب</th><th>نوع</th><th>جهت طبیعی</th><th>مانده (دالر)</th></tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.account.code }}</td>
+                    <td class="name-cell {{ 'indent-1' if r.account.parent_id }}">{{ r.account.name }}</td>
+                    <td class="type-{{ r.account.account_type }}">
+                        {{ {'asset':'دارایی','liability':'بدهی','equity':'سرمایه','revenue':'عاید','expense':'هزینه'}[r.account.account_type] }}
+                    </td>
+                    <td>{{ 'بدهکار' if r.account.normal_balance == 'debit' else 'بستانکار' }}</td>
+                    <td><a href="{{ url_for('main.general_ledger', account_id=r.account.id) }}">{{ '%.2f'|format(r.balance) }}</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

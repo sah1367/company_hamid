@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}عواید متفرقه{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; display:flex; justify-content:space-between; align-items:center; }
+    .panel-body { padding:25px 20px; background:#fff; }
+    .field-row { display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom:14px; }
+    .field-row label { font-size:13px; color:#333; white-space:nowrap; width:130px; }
+    .field-row input, .field-row select, .field-row textarea { width:280px; padding:7px 10px; border:1px solid #ccc; border-radius:4px; font-size:13px; font-family:Tahoma; }
+    .date-group { display:flex; gap:6px; width:280px; }
+    .date-group select { flex:1; }
+    .btn-row { display:flex; justify-content:center; gap:8px; margin-top:6px; }
+    .btn-save { background:#1e88e5; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; }
+    .btn-cancel { background:#e53935; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+    table.cat-table { width:100%; border-collapse:collapse; }
+    table.cat-table th { background:#1e88e5; color:#fff; font-size:12px; padding:8px 10px; text-align:right; white-space:nowrap; }
+    table.cat-table td { padding:8px 10px; font-size:12px; border-bottom:1px solid #eee; white-space:nowrap; }
+    .act-link { color:#555; text-decoration:none; font-size:12px; }
+    .act-link:hover { color:#1e88e5; }
+    .footer-note { padding:8px 14px; font-size:12px; color:#555; background:#f7f7f7; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>عواید متفرقه</span></div>
+    <div class="panel-body">
+        <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if edit_rd %}
+            <input type="hidden" name="rd_id" value="{{ edit_rd.id }}">
+            {% endif %}
+
+            <div class="field-row">
+                <div class="date-group">
+                    <select name="j_year">
+                        {% for y in range(today.year-3, today.year+2) %}
+                        <option value="{{ y }}" {% if (edit_rd and edit_rd.j_year == y) or (not edit_rd and today.year == y) %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="j_month">
+                        {% for m in range(1,13) %}
+                        <option value="{{ m }}" {% if (edit_rd and edit_rd.j_month == m) or (not edit_rd and today.month == m) %}selected{% endif %}>{{ '%02d'|format(m) }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="j_day">
+                        {% for d in range(1,32) %}
+                        <option value="{{ d }}" {% if (edit_rd and edit_rd.j_day == d) or (not edit_rd and today.day == d) %}selected{% endif %}>{{ '%02d'|format(d) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label>تاریخ</label>
+            </div>
+
+            <div class="field-row">
+                <select name="category_id" required>
+                    <option value="">-- انتخاب کنید --</option>
+                    {% for c in revenue_categories %}
+                    <option value="{{ c.id }}" {% if edit_rd and edit_rd.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <label>کتگوری</label>
+            </div>
+
+            <div class="field-row">
+                <input list="revenueNameList" name="recipient" value="{{ edit_rd.recipient if edit_rd else '' }}">
+                <datalist id="revenueNameList">
+                    {% for n in revenue_names %}
+                    <option value="{{ n.name }}">
+                    {% endfor %}
+                </datalist>
+                <label>نام عاید</label>
+            </div>
+
+            <div class="field-row">
+                <input type="number" step="0.01" name="amount" required value="{{ edit_rd.amount if edit_rd else '' }}">
+                <label>مقدار</label>
+            </div>
+
+            <div class="field-row">
+                <select name="currency_id" required>
+                    <option value="">-- انتخاب کنید --</option>
+                    {% for c in active_currencies %}
+                    <option value="{{ c.id }}" {% if edit_rd and edit_rd.currency_id == c.id %}selected{% endif %}>{{ c.code }} — {{ c.country_name }}</option>
+                    {% endfor %}
+                </select>
+                <label>نوعیت پول</label>
+            </div>
+
+            <div class="field-row">
+                <select name="bank_id">
+                    <option value="">-- انتخاب کنید --</option>
+                    {% for b in bank_list %}
+                    <option value="{{ b.id }}" {% if edit_rd and edit_rd.bank_id == b.id %}selected{% endif %}>{{ b.name }}</option>
+                    {% endfor %}
+                </select>
+                <label>بانک</label>
+            </div>
+
+            <div class="field-row">
+                <textarea name="notes" rows="3">{{ edit_rd.notes if edit_rd else '' }}</textarea>
+                <label>توضیحات</label>
+            </div>
+
+            <div class="btn-row">
+                <a href="{{ url_for('main.revenue_detail') }}" class="btn-cancel">انصراف</a>
+                <button type="submit" class="btn-save">ذخیره</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>اطلاعات ثبت شده</span>
+        <input type="text" id="liveSearch" placeholder="Search Information"
+               style="padding:5px 10px; border:none; border-radius:4px; font-size:12px;">
+    </div>
+    <div style="overflow-x:auto;">
+    <table class="cat-table">
+        <thead>
+            <tr>
+                <th>شماره</th>
+                <th>تاریخ</th>
+                <th>کتگوری</th>
+                <th>نام عاید</th>
+                <th>مقدار</th>
+                <th>نوعیت پول</th>
+                <th>بانک</th>
+                <th>توضیحات</th>
+                <th style="width:90px">عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="rdTableBody">
+            {% for r in records %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td class="rd-date">{{ r.j_year }}-{{ '%02d'|format(r.j_month) }}-{{ '%02d'|format(r.j_day) }}</td>
+                <td>{{ r.category.name if r.category else '-' }}</td>
+                <td class="rd-name">{{ r.recipient or '-' }}</td>
+                <td>{{ '{:,.0f}'.format(r.amount) }}</td>
+                <td>{{ r.currency.code if r.currency else '-' }}</td>
+                <td>{{ r.bank.name if r.bank else '-' }}</td>
+                <td>{{ r.notes or '-' }}</td>
+                <td>
+                    <a href="{{ url_for('main.revenue_detail', edit=r.id) }}" class="act-link">✏ ویرایش</a>
+                    <a href="{{ url_for('main.revenue_detail_delete', id=r.id) }}" class="act-link"
+                       onclick="return confirm('حذف شود؟')">🗑</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center; padding:20px; color:#999;">هیچ رکوردی ثبت نشده</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="footer-note">تعداد اطلاعات ذخیره شده: {{ records|length }}</div>
+</div>
+
+<script>
+document.getElementById('liveSearch').addEventListener('input', function() {
+    var term = this.value.trim().toLowerCase();
+    var rows = document.querySelectorAll('#rdTableBody tr');
+    rows.forEach(function(row) {
+        var nameCell = row.querySelector('.rd-name');
+        var dateCell = row.querySelector('.rd-date');
+        var text = ((nameCell ? nameCell.textContent : '') + ' ' + (dateCell ? dateCell.textContent : '')).toLowerCase();
+        row.style.display = text.includes(term) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

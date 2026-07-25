@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}تراز آزمایشی{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:20px; background:#fff; }
+    table.tb-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    table.tb-table th, table.tb-table td { border:1px solid #eee; padding:7px 10px; text-align:center; }
+    table.tb-table th { background:#f5f7fa; }
+    .name-cell { text-align:right !important; }
+    .debit-col { color:#1565c0; }
+    .credit-col { color:#c62828; }
+    .totals-row { font-weight:bold; background:#f5f7fa; }
+    .status-ok { background:#e8f5e9; border:1px solid #43a047; color:#2e7d32; padding:10px 14px; border-radius:4px; font-size:12.5px; margin-bottom:16px; }
+    .status-bad { background:#ffebee; border:1px solid #e53935; color:#c62828; padding:10px 14px; border-radius:4px; font-size:12.5px; margin-bottom:16px; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>تراز آزمایشی (Trial Balance)</span></div>
+    <div class="panel-body">
+        {% if is_balanced %}
+        <div class="status-ok">✓ تراز است — جمع بدهکار برابر جمع بستانکار می‌باشد.</div>
+        {% else %}
+        <div class="status-bad">✗ تراز نیست — اختلاف {{ '%.2f'|format(total_debit - total_credit) }} دالر. این یک خطای جدی است و باید بررسی شود.</div>
+        {% endif %}
+
+        <table class="tb-table">
+            <thead>
+                <tr><th>کد</th><th class="name-cell">نام حساب</th><th>بدهکار</th><th>بستانکار</th></tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                {% if r.debit or r.credit %}
+                <tr>
+                    <td>{{ r.account.code }}</td>
+                    <td class="name-cell">{{ r.account.name }}</td>
+                    <td class="debit-col">{{ '%.2f'|format(r.debit) if r.debit else '' }}</td>
+                    <td class="credit-col">{{ '%.2f'|format(r.credit) if r.credit else '' }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+                <tr class="totals-row">
+                    <td colspan="2">جمع کل</td>
+                    <td class="debit-col">{{ '%.2f'|format(total_debit) }}</td>
+                    <td class="credit-col">{{ '%.2f'|format(total_credit) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

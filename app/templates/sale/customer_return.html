@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+{% block title %}بار برگشتی مشتری{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#e53935; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:18px 16px; background:#fff; }
+
+    .top-row { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-bottom:10px; align-items:center; }
+    .top-row .grp { display:flex; align-items:center; gap:6px; }
+    .top-row label { font-size:12px; color:#333; white-space:nowrap; }
+    .top-row input, .top-row select { padding:6px 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; }
+    .date-group { display:flex; gap:4px; }
+    .date-group select { width:60px; }
+
+    table.bom-table { width:100%; border-collapse:collapse; }
+    table.bom-table th { background:#e53935; color:#fff; font-size:11px; padding:6px 6px; text-align:right; white-space:nowrap; }
+    table.bom-table td { padding:3px 5px; font-size:11px; border-bottom:1px solid #eee; }
+    table.bom-table input, table.bom-table select { width:100%; padding:4px 5px; border:1px solid #ddd; border-radius:3px; font-size:11px; }
+    .row-no { text-align:center; width:30px; color:#555; }
+
+    .summary-box { margin-top:14px; border:1px solid #e53935; border-radius:4px; overflow:hidden; max-width:400px; margin-left:auto; }
+    .summary-box .head { background:#e53935; color:#fff; font-size:12px; padding:6px 10px; }
+    .summary-box .row { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; font-size:12px; border-bottom:1px solid #eee; }
+    .summary-box .row label { color:#333; }
+    .summary-box .row input { width:150px; padding:5px 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; }
+    .summary-box textarea { width:100%; border:none; padding:8px 10px; font-size:12px; font-family:Tahoma; resize:vertical; }
+    .note-box { background:#fff8e1; border:1px solid #ffe082; border-radius:4px; padding:10px 14px; font-size:12px; color:#795548; margin-bottom:14px; }
+
+    .btn-row { display:flex; justify-content:center; gap:8px; margin-top:16px; }
+    .btn-save { background:#e53935; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; }
+    .btn-cancel { background:#757575; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+
+    table.cat-table { width:100%; border-collapse:collapse; }
+    table.cat-table th { background:#e53935; color:#fff; font-size:11px; padding:8px 8px; text-align:right; white-space:nowrap; }
+    table.cat-table td { padding:8px 8px; font-size:11px; border-bottom:1px solid #eee; white-space:nowrap; }
+    .act-link { color:#555; text-decoration:none; font-size:12px; }
+    .act-link:hover { color:#e53935; }
+</style>
+
+<div class="note-box">
+    ثبت بار برگشتی مشتری، دقیقاً مثل فاکتور فروش عمل می‌کند (همان ردیف‌های مقدار وزن و تعداد)، اما محاسبه آن
+    برعکس فاکتور فروش است: کالای برگشتی به موجودی گدام اضافه می‌شود و طلب ما از مشتری به اندازه مبلغ برگشتی
+    کاهش می‌یابد. اگر ستون «تعداد» را پر کنید، جمع هر ردیف = تعداد × فی؛ در غیر این صورت، جمع = مقدار وزن × فی.
+</div>
+
+<div class="panel">
+    <div class="panel-head">ثبت بار برگشتی مشتری</div>
+    <div class="panel-body">
+        <form method="post" id="returnForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if edit_ret %}
+            <input type="hidden" name="ret_id" value="{{ edit_ret.id }}">
+            {% endif %}
+
+            <div class="top-row">
+                <div class="grp">
+                    <label>شماره بار برگشتی</label>
+                    <input type="text" readonly style="width:60px; background:#f0f0f0;"
+                           value="{{ edit_ret.return_no if edit_ret else '(خودکار)' }}">
+                </div>
+                <div class="grp">
+                    <label>تاریخ</label>
+                    <div class="date-group">
+                        <select name="j_year">
+                            {% for y in range(today.year-3, today.year+2) %}
+                            <option value="{{ y }}" {% if (edit_ret and edit_ret.j_year == y) or (not edit_ret and today.year == y) %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="j_month">
+                            {% for m in range(1,13) %}
+                            <option value="{{ m }}" {% if (edit_ret and edit_ret.j_month == m) or (not edit_ret and today.month == m) %}selected{% endif %}>{{ '%02d'|format(m) }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="j_day">
+                            {% for d in range(1,32) %}
+                            <option value="{{ d }}" {% if (edit_ret and edit_ret.j_day == d) or (not edit_ret and today.day == d) %}selected{% endif %}>{{ '%02d'|format(d) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="grp">
+                    <label>مشتری</label>
+                    <input type="text" name="customer_name" list="customerNamesList" autocomplete="off" required
+                           value="{{ edit_ret.customer.name if edit_ret and edit_ret.customer else '' }}">
+                    <datalist id="customerNamesList">
+                        {% for c in customer_list %}
+                        <option value="{{ c.name }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="grp">
+                    <label>واحدپول</label>
+                    <select name="currency">
+                        <option value="AFN" {% if edit_ret and edit_ret.currency == 'AFN' %}selected{% endif %}>افغانی</option>
+                        <option value="USD" {% if edit_ret and edit_ret.currency == 'USD' %}selected{% endif %}>دالر</option>
+                        <option value="IRR" {% if edit_ret and edit_ret.currency == 'IRR' %}selected{% endif %}>تومان</option>
+                    </select>
+                </div>
+                <div class="grp">
+                    <label>نرخ تبدیل (به دالر)</label>
+                    <input type="number" step="0.01" name="exchange_rate" style="width:70px"
+                           value="{{ edit_ret.exchange_rate if edit_ret else '65' }}">
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+            <table class="bom-table" id="bomTable">
+                <thead>
+                    <tr>
+                        <th class="row-no">شماره</th>
+                        <th>نام جنس</th>
+                        <th>گدام</th>
+                        <th>موجودی گدام</th>
+                        <th>واحداندازه گیری</th>
+                        <th>فی</th>
+                        <th>مقدار وزن</th>
+                        <th>تعداد</th>
+                        <th>مجموع</th>
+                        <th style="width:30px"></th>
+                    </tr>
+                </thead>
+                <tbody id="bomTableBody">
+                    {% if edit_lines %}
+                        {% for i, line in edit_lines.items() %}
+                        <tr>
+                            <td class="row-no">{{ loop.index }}</td>
+                            <td>
+                                <select name="row_item_{{ i }}" class="row-item-select">
+                                    <option value="">--</option>
+                                    {% for it in items %}
+                                    <option value="{{ it.id }}" {% if line.item_name == it.name %}selected{% endif %}>{{ it.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <select name="row_stock_{{ i }}" class="row-stock">
+                                    <option value="">--</option>
+                                    {% for s in stocks %}
+                                    <option value="{{ s.id }}" {% if line.stock_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td><input type="number" step="0.01" class="row-available" name="row_available_{{ i }}" value="{{ line.available_qty }}" readonly style="background:#f5f5f5;"></td>
+                            <td>
+                                <select name="row_quantity_{{ i }}" class="row-quantity">
+                                    <option value="">--</option>
+                                    {% for u in units %}
+                                    <option value="{{ u.id }}" {% if line.quantity_id == u.id %}selected{% endif %}>{{ u.quantity }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td><input type="number" step="0.01" class="row-price" name="row_price_{{ i }}" value="{{ line.price }}"></td>
+                            <td><input type="number" step="0.01" class="row-amount" name="row_amount_{{ i }}" value="{{ line.amount }}"></td>
+                            <td><input type="number" step="0.01" class="row-count" name="row_count_{{ i }}" value="{{ line.count_desc or '' }}" placeholder="تعداد (اختیاری)"></td>
+                            <td><input type="text" class="row-total" readonly value="{{ '%.2f'|format(line.total) }}"></td>
+                            <td><a href="#" class="row-remove" title="حذف ردیف">✕</a></td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td class="row-no">1</td>
+                            <td>
+                                <select name="row_item_1" class="row-item-select">
+                                    <option value="">--</option>
+                                    {% for it in items %}
+                                    <option value="{{ it.id }}">{{ it.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <select name="row_stock_1" class="row-stock">
+                                    <option value="">--</option>
+                                    {% for s in stocks %}
+                                    <option value="{{ s.id }}">{{ s.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td><input type="number" step="0.01" class="row-available" name="row_available_1" readonly style="background:#f5f5f5;"></td>
+                            <td>
+                                <select name="row_quantity_1" class="row-quantity">
+                                    <option value="">--</option>
+                                    {% for u in units %}
+                                    <option value="{{ u.id }}">{{ u.quantity }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td><input type="number" step="0.01" class="row-price" name="row_price_1"></td>
+                            <td><input type="number" step="0.01" class="row-amount" name="row_amount_1"></td>
+                            <td><input type="number" step="0.01" class="row-count" name="row_count_1" placeholder="تعداد (اختیاری)"></td>
+                            <td><input type="text" class="row-total" readonly value="0.00"></td>
+                            <td><a href="#" class="row-remove" title="حذف ردیف">✕</a></td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+            </div>
+
+            <template id="rowTemplate">
+                <tr>
+                    <td class="row-no"></td>
+                    <td>
+                        <select name="row_item_INDEX" class="row-item-select">
+                            <option value="">--</option>
+                            {% for it in items %}
+                            <option value="{{ it.id }}">{{ it.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <select name="row_stock_INDEX" class="row-stock">
+                            <option value="">--</option>
+                            {% for s in stocks %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><input type="number" step="0.01" class="row-available" name="row_available_INDEX" readonly style="background:#f5f5f5;"></td>
+                    <td>
+                        <select name="row_quantity_INDEX" class="row-quantity">
+                            <option value="">--</option>
+                            {% for u in units %}
+                            <option value="{{ u.id }}">{{ u.quantity }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><input type="number" step="0.01" class="row-price" name="row_price_INDEX"></td>
+                    <td><input type="number" step="0.01" class="row-amount" name="row_amount_INDEX"></td>
+                    <td><input type="number" step="0.01" class="row-count" name="row_count_INDEX" placeholder="تعداد (اختیاری)"></td>
+                    <td><input type="text" class="row-total" readonly value="0.00"></td>
+                    <td><a href="#" class="row-remove" title="حذف ردیف">✕</a></td>
+                </tr>
+            </template>
+
+            <div class="summary-box">
+                <div class="head">مجموع بار برگشتی</div>
+                <div class="row">
+                    <input type="text" id="totalAmountDisplay" readonly value="{{ '%.2f'|format(edit_ret.total_amount) if edit_ret else '0.00' }}">
+                    <label>مجموعه برگشتی</label>
+                </div>
+                <textarea name="notes" rows="2" placeholder="توضیحات">{{ edit_ret.notes if edit_ret else '' }}</textarea>
+            </div>
+
+            <div class="btn-row">
+                <a href="{{ url_for('main.customer_returns') }}" class="btn-cancel">انصراف</a>
+                <button type="submit" class="btn-save">ذخیره</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>اطلاعات ثبت شده</span>
+        <input type="text" id="liveSearch" placeholder="Search Information"
+               style="padding:5px 10px; border:none; border-radius:4px; font-size:12px;">
+    </div>
+    <div style="overflow-x:auto;">
+    <table class="cat-table">
+        <thead>
+            <tr>
+                <th>شماره</th>
+                <th>مشتری</th>
+                <th>ساعت</th>
+                <th>تاریخ</th>
+                <th>مجموع</th>
+                <th>توضیحات</th>
+                <th style="width:120px">عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="retTableBody">
+            {% for r in records %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td class="ret-customer">{{ r.customer.name if r.customer else '-' }}</td>
+                <td>{{ r.time_str or '-' }}</td>
+                <td>{{ r.j_year }}-{{ '%02d'|format(r.j_month) }}-{{ '%02d'|format(r.j_day) }}</td>
+                <td>{{ '{:,.0f}'.format(r.total_amount) }}{{ r.currency }}</td>
+                <td>{{ r.notes or '-' }}</td>
+                <td>
+                    <a href="{{ url_for('main.customer_returns', edit=r.id) }}" class="act-link">✏ ویرایش</a>
+                    <a href="{{ url_for('main.customer_return_print', id=r.id) }}" class="act-link" target="_blank" title="چاپ سند">🖨 چاپ</a>
+                    <a href="{{ url_for('main.customer_return_delete', id=r.id) }}" class="act-link"
+                       onclick="return confirm('حذف شود؟')">🗑</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" style="text-align:center; padding:20px; color:#999;">هیچ بار برگشتی ثبت نشده</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<script>
+var nextRowIndex = {{ (edit_lines.keys() | list | max + 1) if edit_lines else 2 }};
+
+function attachRowEvents(tr) {
+    var priceInput = tr.querySelector('.row-price');
+    var amountInput = tr.querySelector('.row-amount');
+    var countInput = tr.querySelector('.row-count');
+    var itemSelect = tr.querySelector('.row-item-select');
+    var removeLink = tr.querySelector('.row-remove');
+
+    function onChangeAny() {
+        recalcRow(tr);
+        maybeAddNewRow(tr);
+    }
+    priceInput.addEventListener('input', onChangeAny);
+    amountInput.addEventListener('input', onChangeAny);
+    countInput.addEventListener('input', onChangeAny);
+
+    itemSelect.addEventListener('change', function() {
+        var itemId = itemSelect.value;
+        maybeAddNewRow(tr);
+        if (!itemId) return;
+        fetch('/sale/invoices/item-info/' + itemId)
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (!data.found) return;
+                if (data.stock_id) tr.querySelector('.row-stock').value = data.stock_id;
+                if (data.quantity_id) tr.querySelector('.row-quantity').value = data.quantity_id;
+                tr.querySelector('.row-available').value = data.available_qty;
+                recalcRow(tr);
+            });
+    });
+
+    removeLink.addEventListener('click', function(e) {
+        e.preventDefault();
+        var body = document.getElementById('bomTableBody');
+        if (body.querySelectorAll('tr').length <= 1) return;
+        tr.remove();
+        renumberRows();
+        recalcGrandTotal();
+    });
+}
+
+function renumberRows() {
+    var rows = document.querySelectorAll('#bomTableBody tr');
+    rows.forEach(function(row, idx) {
+        row.querySelector('.row-no').textContent = idx + 1;
+    });
+}
+
+function maybeAddNewRow(currentTr) {
+    var body = document.getElementById('bomTableBody');
+    var isLastRow = currentTr === body.lastElementChild;
+    var itemFilled = currentTr.querySelector('.row-item-select').value;
+    if (isLastRow && itemFilled) {
+        addNewRow();
+    }
+}
+
+function addNewRow() {
+    var template = document.getElementById('rowTemplate');
+    var clone = template.content.cloneNode(true);
+    var html = clone.querySelector('tr').outerHTML.replace(/INDEX/g, nextRowIndex);
+    nextRowIndex++;
+
+    var body = document.getElementById('bomTableBody');
+    var wrapper = document.createElement('tbody');
+    wrapper.innerHTML = html;
+    var newRow = wrapper.firstElementChild;
+    body.appendChild(newRow);
+    renumberRows();
+    attachRowEvents(newRow);
+}
+
+function recalcRow(tr) {
+    var amount = parseFloat(tr.querySelector('.row-amount').value) || 0;
+    var price = parseFloat(tr.querySelector('.row-price').value) || 0;
+    var countRaw = tr.querySelector('.row-count').value.trim();
+    var count = parseFloat(countRaw);
+    var total;
+    if (countRaw !== '' && !isNaN(count)) {
+        total = count * price;   // تعداد × فی (وقتی تعداد پر شده باشد)
+    } else {
+        total = amount * price;  // مقدار وزن × فی (حالت ساده، وقتی تعداد خالی است)
+    }
+    tr.querySelector('.row-total').value = total.toFixed(2);
+    recalcGrandTotal();
+}
+
+function recalcGrandTotal() {
+    var totals = document.querySelectorAll('.row-total');
+    var sum = 0;
+    totals.forEach(function(t) { sum += parseFloat(t.value) || 0; });
+    document.getElementById('totalAmountDisplay').value = sum.toFixed(2);
+}
+
+document.querySelectorAll('#bomTableBody tr').forEach(function(tr) {
+    attachRowEvents(tr);
+});
+recalcGrandTotal();
+
+document.getElementById('liveSearch').addEventListener('input', function() {
+    var term = this.value.trim().toLowerCase();
+    var rows = document.querySelectorAll('#retTableBody tr');
+    rows.forEach(function(row) {
+        var cell = row.querySelector('.ret-customer');
+        if (!cell) return;
+        row.style.display = cell.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

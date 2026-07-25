@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}ثبت نام فروشنده کالا{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head {
+        background:#1e88e5; color:#fff; font-size:13px; font-weight:bold;
+        padding:9px 14px; display:flex; justify-content:space-between; align-items:center;
+    }
+    .panel-body { padding:25px 20px; background:#fff; }
+    .field-row { display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom:14px; }
+    .field-row label { font-size:13px; color:#333; white-space:nowrap; width:140px; }
+    .field-row input { width:280px; padding:7px 10px; border:1px solid #ccc; border-radius:4px; font-size:13px; }
+    .btn-row { display:flex; justify-content:center; gap:8px; margin-top:6px; }
+    .btn-save { background:#1e88e5; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; }
+    .btn-cancel { background:#e53935; color:#fff; border:none; padding:7px 26px; border-radius:4px; cursor:pointer; font-size:13px; text-decoration:none; display:inline-block; }
+    table.cat-table { width:100%; border-collapse:collapse; }
+    table.cat-table th { background:#1e88e5; color:#fff; font-size:12px; padding:8px 12px; text-align:right; }
+    table.cat-table td { padding:8px 12px; font-size:12px; border-bottom:1px solid #eee; }
+    .act-link { color:#555; text-decoration:none; margin-left:10px; font-size:12px; }
+    .act-link:hover { color:#1e88e5; }
+</style>
+
+<div class="panel">
+    <div class="panel-head">ثبت‌نام فروشنده کالا</div>
+    <div class="panel-body">
+        <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if edit_v %}
+            <input type="hidden" name="v_id" value="{{ edit_v.id }}">
+            {% endif %}
+            <div class="field-row">
+                <input type="text" name="name" required value="{{ edit_v.name if edit_v else '' }}">
+                <label>نام فروشنده کالا</label>
+            </div>
+            <div class="field-row">
+                <input type="text" name="address" value="{{ edit_v.address if edit_v else '' }}">
+                <label>آدرس</label>
+            </div>
+            <div class="field-row">
+                <input type="text" name="book_no" value="{{ edit_v.book_no if edit_v else '' }}">
+                <label>شماره کتابچه</label>
+            </div>
+            <div class="field-row">
+                <input type="text" name="phone" value="{{ edit_v.phone if edit_v else '' }}">
+                <label>تلفن</label>
+            </div>
+            <div class="btn-row">
+                <a href="{{ url_for('main.vendors') }}" class="btn-cancel">انصراف</a>
+                <button type="submit" class="btn-save">ذخیره</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>اطلاعات ثبت شده</span>
+        <input type="text" id="liveSearch" placeholder="جستجوی اطلاعات ثبت شده"
+               style="padding:5px 10px; border:none; border-radius:4px; font-size:12px;">
+    </div>
+    <table class="cat-table">
+        <thead>
+            <tr>
+                <th style="width:60px">شماره</th>
+                <th>نام فروشنده</th>
+                <th>آدرس</th>
+                <th>شماره کتابچه</th>
+                <th>تلفن</th>
+                <th style="width:140px">عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="vendorTableBody">
+            {% for v in vendors %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td class="vendor-name">{{ v.name }}</td>
+                <td>{{ v.address or '-' }}</td>
+                <td>{{ v.book_no or '0' }}</td>
+                <td>{{ v.phone or '0' }}</td>
+                <td>
+                    <a href="{{ url_for('main.vendors', edit=v.id) }}" class="act-link">✏ ویرایش</a>
+                    <a href="{{ url_for('main.vendor_delete', id=v.id) }}" class="act-link"
+                       onclick="return confirm('حذف شود؟')">🗑 پاک کردن</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center; padding:20px; color:#999;">هیچ فروشنده‌ای ثبت نشده</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.getElementById('liveSearch').addEventListener('input', function() {
+    var term = this.value.trim().toLowerCase();
+    var rows = document.querySelectorAll('#vendorTableBody tr');
+    rows.forEach(function(row) {
+        var cell = row.querySelector('.vendor-name');
+        if (!cell) return;
+        row.style.display = cell.textContent.toLowerCase().includes(term) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

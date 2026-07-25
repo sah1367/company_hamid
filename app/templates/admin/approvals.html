@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}تأییدیه‌های حذف{% endblock %}
+{% block content %}
+<style>
+    .panel { border:1px solid #cfe0ee; border-radius:4px; margin-bottom:18px; overflow:hidden; }
+    .panel-head { background:#1e88e5; color:#fff; font-size:13px; font-weight:bold; padding:9px 14px; }
+    .panel-body { padding:22px 20px; background:#fff; }
+    .ap-box { border:1px solid #cfd8dc; border-radius:4px; padding:18px; margin-bottom:20px; }
+    .ap-box h3 { font-size:14px; margin-bottom:10px; color:#1e88e5; }
+    .ap-box p { font-size:12px; color:#666; margin-bottom:12px; line-height:1.8; }
+    .ap-box input[type=number] { width:140px; padding:8px; border:1px solid #cfd8dc; border-radius:4px; font-size:13px; margin-left:8px; }
+    .btn-blue { background:#1e88e5; color:#fff; border:none; padding:8px 20px; border-radius:20px; cursor:pointer; font-size:13px; }
+    .btn-green { background:#43a047; color:#fff; border:none; padding:6px 14px; border-radius:16px; cursor:pointer; font-size:12px; text-decoration:none; margin-left:4px; }
+    .btn-red { background:#e53935; color:#fff; border:none; padding:6px 14px; border-radius:16px; cursor:pointer; font-size:12px; text-decoration:none; }
+    table.ap-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:10px; }
+    table.ap-table th, table.ap-table td { border:1px solid #eee; padding:7px 9px; text-align:center; }
+    table.ap-table th { background:#f5f7fa; }
+    .status-pending { color:#e65100; font-weight:bold; }
+    .status-approved { color:#2e7d32; font-weight:bold; }
+    .status-executed { color:#1565c0; font-weight:bold; }
+    .status-rejected { color:#c62828; font-weight:bold; }
+</style>
+
+<div class="panel">
+    <div class="panel-head"><span>تأییدیه‌های حذف (Maker-Checker)</span></div>
+    <div class="panel-body">
+
+        <div class="ap-box">
+            <h3>آستانهٔ تأییدیه</h3>
+            <p>هر حذفی که مبلغ آن (به دالر) مساوی یا بیشتر از این عدد باشد، فوری اجرا نمی‌شود و باید یک کاربر دیگر (غیر از درخواست‌کننده) آن را از همین صفحه تأیید کند.</p>
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="number" step="0.01" name="threshold_usd" value="{{ threshold }}" required>
+                <button type="submit" class="btn-blue">ذخیره آستانه</button>
+            </form>
+        </div>
+
+        <h3 style="font-size:13px; margin-bottom:10px;">در انتظار تأیید ({{ pending|length }})</h3>
+        {% if not pending %}
+        <p style="font-size:12.5px; color:#999;">هیچ درخواستی در انتظار تأیید نیست.</p>
+        {% else %}
+        <table class="ap-table">
+            <thead><tr><th>#</th><th>نوع رکورد</th><th>شرح</th><th>مبلغ (دالر)</th><th>درخواست‌کننده</th><th>تاریخ درخواست</th><th>تصمیم</th></tr></thead>
+            <tbody>
+                {% for p in pending %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td>{{ p.model_name }}</td>
+                    <td>{{ p.description }}</td>
+                    <td>$ {{ '{:,.2f}'.format(p.amount_usd or 0) }}</td>
+                    <td>{{ p.requested_by }}</td>
+                    <td>{{ p.requested_at }}</td>
+                    <td>
+                        {% if not can_approve %}
+                            <span style="color:#999;">صلاحیت ندارید</span>
+                        {% elif p.requested_by == my_username %}
+                            <span style="color:#999;">درخواست خودتان</span>
+                        {% else %}
+                            <a class="btn-green" href="{{ url_for('main.approvals_decide', id=p.id, decision='approve') }}" onclick="return confirm('این حذف تأیید شود؟');">تأیید</a>
+                            <a class="btn-red" href="{{ url_for('main.approvals_decide', id=p.id, decision='reject') }}" onclick="return confirm('این درخواست رد شود؟');">رد</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <h3 style="font-size:13px; margin:20px 0 10px;">تاریخچه (۱۰۰ مورد اخیر)</h3>
+        {% if not history %}
+        <p style="font-size:12.5px; color:#999;">هنوز تاریخچه‌ای ثبت نشده.</p>
+        {% else %}
+        <table class="ap-table">
+            <thead><tr><th>#</th><th>نوع رکورد</th><th>شرح</th><th>مبلغ (دالر)</th><th>درخواست‌کننده</th><th>وضعیت</th><th>تصمیم‌گیرنده</th></tr></thead>
+            <tbody>
+                {% for h in history %}
+                <tr>
+                    <td>{{ h.id }}</td>
+                    <td>{{ h.model_name }}</td>
+                    <td>{{ h.description }}</td>
+                    <td>$ {{ '{:,.2f}'.format(h.amount_usd or 0) }}</td>
+                    <td>{{ h.requested_by }}</td>
+                    <td class="status-{{ h.status }}">
+                        {% if h.status == 'approved' %}تأیید شده — منتظر اجرای دوبارهٔ حذف
+                        {% elif h.status == 'executed' %}حذف شد
+                        {% elif h.status == 'rejected' %}رد شد
+                        {% else %}{{ h.status }}{% endif %}
+                    </td>
+                    <td>{{ h.decided_by or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <p style="font-size:11.5px; color:#999; line-height:1.7; margin-top:14px;">
+            توجه: تأیید یک درخواست، رکورد را بلافاصله حذف نمی‌کند — فقط اجازهٔ حذف را می‌دهد.
+            درخواست‌کننده (یا هرکسی) باید دوباره دکمهٔ «حذف» همان رکورد را در صفحهٔ اصلی‌اش بزند تا واقعاً حذف اجرا شود.
+        </p>
+    </div>
+</div>
+{% endblock %}
